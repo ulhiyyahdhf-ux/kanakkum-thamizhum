@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#4f6dff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="கணக்கும் தமிழும்">
+<title>கணக்கும் தமிழும்</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a bright fairground for 4–8 year olds; big friendly type, one thing at a time
+   IDEA: a balloon-and-cloud adventure map — the child walks a winding path of stage bubbles
+   PICTURE: the play board itself (fruit trays, tens/ones column, word tiles) on a white cloud panel; the elephant guide reacts
+   COLOUR and TYPE: sky blue to royal blue field; candy mode colours (emerald add, coral subtract, violet words), sunflower stars; Baloo Thambi 2
+   LAYOUT: one phone column: pill header, continue card, mode cards → zigzag stage path → play → result */
+:root{color-scheme:light dark;--sky1:light-dark(#62ccff,#101a4d);--sky2:light-dark(#4f6dff,#1d0f45);--panel:light-dark(#ffffff,#222a5e);--tray:light-dark(#fff4dc,#2e3772);--ink:light-dark(#23205c,#f3f1ff);--soft:light-dark(#6d6b9c,#b9b7e8);--line:light-dark(#e6e4f5,#353f80);--shadow:light-dark(rgba(35,25,110,.18),rgba(0,0,0,.35));--add:#12b886;--sub:#ff6b6b;--words:#9b5de5;--sun:#ffd23f;--pink:#f15bb5;--red:#e03131;--mode:var(--add)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:linear-gradient(170deg,var(--sky1),var(--sky2)) fixed;color:var(--ink);font:17px/1.4 "Baloo Thambi 2","Latha","Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip;user-select:none}
+body[data-mode=sub]{--mode:var(--sub)}body[data-mode=words]{--mode:var(--words)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation;background:none}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.clouds{position:fixed;inset:0 0 auto;height:260px;pointer-events:none;z-index:0;opacity:.9}
+.clouds svg{position:absolute;fill:light-dark(#fff,#2a3470)}
+.cl1{width:150px;top:70px;left:-30px;animation:drift 40s linear infinite alternate}.cl2{width:110px;top:150px;right:-20px;animation:drift 30s linear infinite alternate-reverse}
+@keyframes drift{to{transform:translateX(40px)}}
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:10px 14px 28px}
+.top{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:999px;padding:6px;box-shadow:0 6px 0 var(--shadow)}
+.top h1{flex:1;margin:0;font-size:22px;line-height:1.1;font-weight:800;color:var(--mode);text-align:center}
+.ic{flex:none;width:44px;height:44px;border-radius:50%;background:light-dark(#f0eefc,#2e3772);display:grid;place-items:center;color:var(--ink)}
+.ic svg{width:22px;height:22px}
+.screen{display:none;flex-direction:column}
+.screen.on{display:flex}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,calc(100% + 60px));background:var(--ink);color:var(--panel);font-weight:700;padding:10px 18px;border-radius:999px;z-index:5;transition:transform .35s;white-space:nowrap;font-size:16px}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<div class="clouds" aria-hidden="true">
+  <svg class="cl1" viewBox="0 0 150 60"><path d="M20 55h110a20 20 0 0 0 0-40 28 28 0 0 0-52-6 22 22 0 0 0-38 14 16 16 0 0 0-20 32z"/></svg>
+  <svg class="cl2" viewBox="0 0 150 60"><path d="M20 55h110a20 20 0 0 0 0-40 28 28 0 0 0-52-6 22 22 0 0 0-38 14 16 16 0 0 0-20 32z"/></svg>
+</div>
+<div class="app">
+  <div class="top">
+    <button class="ic" id="backBtn" aria-label="பின்னால்" style="visibility:hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="title">கணக்கும் தமிழும்</h1>
+    <button class="ic" id="speakBtn" aria-label="கேள்வியைக் கேள்"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ic" id="soundBtn" aria-label="ஒலி"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><path id="mute" d="M3 3l18 18" stroke="var(--red)" stroke-width="2.6" style="display:none"/></svg></button>
+  </div>
+
+<style>
+.hero{display:flex;align-items:center;gap:6px;margin:14px 0 4px;color:#fff}
+.hero .ele{width:44%;max-width:190px;height:auto;flex:none;filter:drop-shadow(0 8px 0 rgba(0,0,0,.12))}
+.hero p{margin:0;font-size:clamp(19px,5.4vw,24px);font-weight:700;line-height:1.25;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.cont{display:none;align-items:center;gap:12px;width:100%;text-align:start;background:var(--sun);color:#3b2a00;border-radius:24px;padding:12px 14px;box-shadow:0 7px 0 #d9a400;margin-bottom:14px;animation:pulse 2.4s ease-in-out infinite}
+.cont.on{display:flex}
+@keyframes pulse{50%{transform:scale(1.02)}}
+.cont .play{flex:none;width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.cont b{display:block;font-size:22px;line-height:1.1}
+.cont small{font-size:15px}
+.modes{display:grid;gap:14px}
+.mode{display:flex;align-items:center;gap:14px;text-align:start;background:var(--panel);border-radius:26px;padding:12px 14px;box-shadow:0 7px 0 var(--shadow)}
+.mode:active,.cont:active{transform:translateY(5px)}
+.mode .sym{flex:none;width:68px;height:68px;border-radius:22px;display:grid;place-items:center;color:#fff;font-size:44px;font-weight:800;line-height:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.mode .sym.w{font-size:28px}
+.mode .txt{flex:1}
+.mode b{display:block;font-size:21px;line-height:1.15}
+.mode small{display:block;font-size:14px;color:var(--soft);line-height:1.3}
+.meter{height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:5px;background:var(--sun)}
+.mode .stat{font-size:14px;color:var(--soft);margin-top:2px;white-space:nowrap}
+.chev{flex:none;color:var(--soft)}
+.reset{display:block;margin:18px auto 0;color:#fff;opacity:.85;text-decoration:underline;font-size:14px;padding:10px}
+</style>
+  <section class="screen on" id="home">
+    <div class="hero">
+      <svg class="ele" viewBox="0 0 240 190" aria-hidden="true"><use href="#elephant"/></svg>
+      <p>வணக்கம்! யானைக் குட்டியுடன் கணக்கும் தமிழும் கற்போம்!</p>
+    </div>
+    <button class="cont" id="contBtn"><span class="play"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5l11 7-11 7z" fill="#3b2a00"/></svg></span><span><b>தொடர்ந்து விளையாடு</b><small id="contTxt"></small></span></button>
+    <div class="modes">
+      <button class="mode" data-mode="add"><span class="sym" style="background:var(--add)">+</span><span class="txt"><b>கூட்டல்</b><small>10 நிலைகள் · 1 + 2 முதல் 38 + 47 வரை</small><span class="meter"><i id="mAdd"></i></span><span class="stat" id="sAdd"></span></span><svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="mode" data-mode="sub"><span class="sym" style="background:var(--sub)">−</span><span class="txt"><b>கழித்தல்</b><small>10 நிலைகள் · 5 − 2 முதல் 72 − 38 வரை</small><span class="meter"><i id="mSub"></i></span><span class="stat" id="sSub"></span></span><svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="mode" data-mode="words"><span class="sym w" style="background:var(--words)">அஆ</span><span class="txt"><b>தமிழ் சொற்கள் ஒருங்கிணைத்தல்</b><small>20 நிலைகள் · 3, 4, 5 சொல் வசனங்கள் (200)</small><span class="meter"><i id="mWords"></i></span><span class="stat" id="sWords"></span></span><svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <button class="reset" id="resetBtn">பெற்றோருக்கு: முன்னேற்றம் அனைத்தையும் அழி</button>
+  </section>
+
+<style>
+.mapwrap{position:relative;margin-top:14px;background:var(--panel);border-radius:28px;padding:10px 6px 18px;box-shadow:0 7px 0 var(--shadow)}
+.mapwrap svg.path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.grp{position:relative;margin:10px 12px 4px;font-size:19px;font-weight:800;color:var(--mode)}
+.grp small{font-size:14px;color:var(--soft);font-weight:500}
+.node{position:relative;display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:8px 0;padding:2px 8px;text-align:start}
+.node .ball{flex:none;position:relative;width:70px;height:70px;border-radius:50%;background:var(--mode);color:#fff;font-size:30px;font-weight:800;display:grid;place-items:center;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),0 5px 0 var(--shadow)}
+.node .lab{max-width:150px}
+.node b{display:block;font-size:16px;line-height:1.2}
+.node .ex{display:block;font-size:13px;color:var(--soft);line-height:1.3}
+.node .ss{display:flex;gap:2px;margin-top:2px}.node .ss svg{width:18px;height:18px}
+.node.right{flex-direction:row-reverse;text-align:end}.node.right .ss{justify-content:flex-end}
+.node.lock .ball{background:light-dark(#c9c7dc,#4a5290)}
+.node.lock .lab{opacity:.6}
+.node.lock .ball::after{content:"";position:absolute;right:-4px;bottom:-4px;width:26px;height:26px;border-radius:50%;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='%236d6b9c'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3' fill='none' stroke='%236d6b9c' stroke-width='2.5'/%3E%3C/svg%3E") center/16px no-repeat}
+.node.cur .ball{animation:bob 1.6s ease-in-out infinite;outline:5px solid var(--sun);outline-offset:3px}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.node.done .ball::before{content:"✓";position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#3b2a00;font-size:16px;display:grid;place-items:center}
+.note{font-size:14px;color:#fff;text-align:center;margin:14px 6px 0;opacity:.95}
+.link{color:#fff;opacity:.85;text-decoration:underline;font-size:14px;padding:10px;margin:0 auto;display:block}
+</style>
+  <section class="screen" id="map">
+    <div class="mapwrap" id="mapwrap"><svg class="path" id="pathSvg" aria-hidden="true"></svg><div id="stages"></div></div>
+    <p class="note">10 கேள்விகளில் 5 அல்லது அதற்கு மேல் முதல் முயற்சியிலேயே சரியாகச் சொன்னால் அடுத்த நிலை திறக்கும்.</p>
+    <button class="link" id="unlockAll">பெற்றோருக்கு: எல்லா நிலைகளையும் திற</button>
+  </section>
+
+<style>
+.bar{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
+.mini{width:60px;height:48px;flex:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.12))}
+.jump{animation:jump .6s}.shake{animation:shake .5s}
+@keyframes jump{30%{transform:translateY(-14px) rotate(-6deg)}60%{transform:none}}
+@keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.dots{flex:1;display:flex;gap:4px;background:rgba(255,255,255,.25);padding:5px;border-radius:999px}
+.dots i{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.55)}
+.dots i.ok{background:var(--sun)}.dots i.try{background:#ffa94d}.dots i.now{background:#fff;box-shadow:0 0 0 2px var(--mode) inset}
+.stg{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;background:var(--mode);padding:4px 12px;border-radius:999px}
+.board{background:var(--panel);border-radius:30px;box-shadow:0 8px 0 var(--shadow);padding:14px 12px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.tray{border-radius:22px;background:var(--tray);padding:8px;min-height:112px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px}
+.tray.wide{grid-column:1/-1}
+.tray svg{width:clamp(24px,8vw,38px);height:auto;animation:pop .35s both}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.op{font-size:40px;font-weight:800;color:var(--mode);line-height:1}
+.nums{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.2fr);align-items:center;text-align:center;font-weight:800;font-size:clamp(40px,13vw,66px);line-height:1.05;margin-top:4px}
+.nums .o{font-size:.6em;color:var(--mode)}
+.q{color:var(--mode);border:4px dashed currentColor;border-radius:18px;padding:0 6px;min-width:1.6em;justify-self:center}
+.q.done{border-style:solid;background:var(--sun);color:#3b2a00;border-color:var(--sun)}
+.hint{grid-column:1/-1;text-align:center;font-size:15px;color:var(--soft);margin:2px 0 0}
+.col{grid-column:1/-1;display:grid;grid-template-columns:1.1em 1.3em 1.3em;justify-content:center;font-weight:800;font-size:clamp(50px,16vw,76px);line-height:1.1;text-align:center}
+.col .h{font-size:15px;color:var(--soft);font-weight:700;line-height:1.4;align-self:end;border-radius:10px 10px 0 0}
+.col .t{background:light-dark(#e6f0ff,#283873)}.col .u{background:light-dark(#fff1dc,#4a3a26)}
+.col .o{color:var(--mode);font-size:.75em;align-self:center}
+.col .rule{grid-column:1/-1;height:6px;border-radius:3px;background:var(--ink);margin:4px 0}
+.col .r{color:var(--mode)}.col .r.done{color:#d08a00}
+.col .carry{font-size:22px;color:var(--red);line-height:1;height:22px}
+.wa{grid-column:1/-1}
+.slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:64px;align-items:center;padding:6px 0}
+.slot{min-width:64px;min-height:52px;padding:6px 12px;border:3px dashed var(--mode);border-radius:16px;font-size:clamp(19px,5.6vw,25px);font-weight:700;display:grid;place-items:center;line-height:1.2}
+.slot:not(.fill){color:var(--soft);font-size:16px}
+.slot.fill{border-style:solid;border-color:var(--sun);background:var(--sun);color:#3b2a00;animation:pop .3s both}
+.slot.next{border-color:var(--pink);box-shadow:0 0 0 4px light-dark(#ffd6ec,#5a2148)}
+.sent{grid-column:1/-1;text-align:center;font-size:15px;color:var(--soft);margin:0}
+</style>
+  <section class="screen" id="play">
+    <div class="bar">
+      <svg class="mini" id="mini" viewBox="0 0 240 190" aria-hidden="true"><use href="#elephant"/></svg>
+      <div class="dots" id="dots"></div>
+      <span class="stg" id="stg"></span>
+    </div>
+    <div class="board" id="board" aria-live="polite"></div>
+<style>
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.ans{font-size:clamp(42px,13vw,58px);font-weight:800;line-height:1;padding:18px 0 14px;border-radius:26px;color:#fff;box-shadow:inset 0 -8px 0 rgba(0,0,0,.16),0 7px 0 var(--shadow)}
+.ans:active,.tile:active{transform:translateY(5px)}
+.ans.bad{animation:shake .45s;opacity:.3;pointer-events:none}
+.ans.good{background:var(--sun)!important;color:#3b2a00;animation:jump .6s}
+.c0{background:#12b886}.c1{background:#ff6b6b}.c2{background:#4dabf7}.c3{background:#9b5de5}
+.tiles{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.tile{font-size:clamp(20px,5.8vw,26px);font-weight:700;line-height:1.2;padding:12px 16px 10px;border-radius:18px;color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.16),0 6px 0 var(--shadow)}
+.tile.used{visibility:hidden}
+.tile.hintme{animation:glow 1s infinite}
+@keyframes glow{50%{transform:scale(1.08);box-shadow:0 0 0 6px var(--sun)}}
+.cheer{text-align:center;font-size:23px;font-weight:800;min-height:38px;margin-top:12px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.cheer.no{color:#ffe066}
+</style>
+    <div class="answers" id="answers"></div>
+    <div class="cheer" id="cheer" aria-live="assertive"></div>
+  </section>
+
+<style>
+.endcard{margin-top:16px;background:var(--panel);border-radius:30px;box-shadow:0 8px 0 var(--shadow);padding:18px 16px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.endcard h2{margin:0;font-size:36px;line-height:1.05;color:var(--mode)}
+.stars{display:flex;justify-content:center;gap:6px;margin:6px 0}
+.stars svg{width:clamp(48px,16vw,68px);height:auto;animation:pop .4s both}
+.score{font-size:21px;margin:0}
+.score b{font-size:32px;color:var(--mode)}
+.saved{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#0c8a5f;background:light-dark(#e3fbf1,#163d33);padding:4px 12px;border-radius:999px;margin-top:6px}
+.big{margin-top:12px;width:100%;max-width:340px;font-size:22px;font-weight:800;padding:13px;border-radius:22px;background:var(--mode);color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.16),0 6px 0 var(--shadow)}
+.big.alt{background:light-dark(#f0eefc,#2e3772);color:var(--ink)}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+  <section class="screen" id="end">
+    <div class="endcard">
+      <svg class="ele" viewBox="0 0 240 190" style="width:min(40vw,160px)" aria-hidden="true"><use href="#elephant"/></svg>
+      <h2 id="endTitle">அருமை!</h2>
+      <div class="stars" id="stars"></div>
+      <p class="score">முதல் முயற்சியில் சரி: <b id="endScore">0</b> / 10</p>
+      <p class="score" id="endBest" style="font-size:16px;color:var(--soft)"></p>
+      <span class="saved">✓ முன்னேற்றம் சேமிக்கப்பட்டது</span>
+      <button class="big" id="nextBtn">அடுத்த நிலை ➜</button>
+      <button class="big alt" id="again">மீண்டும் விளையாடு</button>
+      <button class="big alt" id="toMap">நிலைகள்</button>
+    </div>
+  </section>
+</div>
+<div class="confetti" id="confetti"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="mg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe066"/><stop offset=".55" stop-color="#ffab2e"/><stop offset="1" stop-color="#e8641a"/></radialGradient>
+    <radialGradient id="mg2" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#d6f58a"/><stop offset=".55" stop-color="#7ccf4a"/><stop offset="1" stop-color="#3f9a2c"/></radialGradient>
+    <symbol id="mango" viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="11" ry="2.5" fill="#000" opacity=".12"/><path d="M20 8c9 0 15 8 14 18-1 9-8 14-15 14S5 34 6 24 11 8 20 8z" fill="url(#mg)"/><path d="M20 8c2-4 4-6 7-6" stroke="#6b4a1e" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M22 6c5-4 11-3 13 0-4 3-9 3-13 0z" fill="#3f9a2c"/><ellipse cx="14" cy="18" rx="3.5" ry="5" fill="#fff" opacity=".45"/></symbol>
+    <symbol id="mango2" viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="11" ry="2.5" fill="#000" opacity=".12"/><path d="M20 8c9 0 15 8 14 18-1 9-8 14-15 14S5 34 6 24 11 8 20 8z" fill="url(#mg2)"/><path d="M20 8c2-4 4-6 7-6" stroke="#6b4a1e" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M22 6c5-4 11-3 13 0-4 3-9 3-13 0z" fill="#2c7a1e"/><ellipse cx="14" cy="18" rx="3.5" ry="5" fill="#fff" opacity=".45"/></symbol>
+    <symbol id="eaten" viewBox="0 0 40 44"><g opacity=".3"><use href="#mango"/></g><path d="M8 10l24 28M32 10L8 38" stroke="#e03131" stroke-width="4.5" stroke-linecap="round"/></symbol>
+    <symbol id="star" viewBox="0 0 50 48"><path d="M25 3l6.6 14 15.2 1.8-11.3 10.4 3 15L25 36.6 11.5 44.2l3-15L3.2 18.8 18.4 17z" fill="#ffd23f" stroke="#e0a100" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+    <symbol id="starOff" viewBox="0 0 50 48"><path d="M25 3l6.6 14 15.2 1.8-11.3 10.4 3 15L25 36.6 11.5 44.2l3-15L3.2 18.8 18.4 17z" fill="var(--line)"/></symbol>
+    <symbol id="elephant" viewBox="0 0 240 190">
+      <ellipse cx="122" cy="178" rx="88" ry="9" fill="#000" opacity=".12"/>
+      <rect x="62" y="120" width="26" height="54" rx="11" fill="#8f9fb4"/><rect x="150" y="120" width="26" height="54" rx="11" fill="#8f9fb4"/>
+      <ellipse cx="130" cy="112" rx="72" ry="52" fill="#a9b8cc"/>
+      <rect x="82" y="124" width="26" height="52" rx="11" fill="#a9b8cc"/><rect x="168" y="124" width="26" height="52" rx="11" fill="#a9b8cc"/>
+      <path d="M200 100c14-4 20 6 14 14" stroke="#8f9fb4" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <rect x="96" y="70" width="64" height="40" rx="14" fill="#9b5de5"/><path d="M100 78h56M100 90h56M100 102h56" stroke="#ffd23f" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>
+      <circle cx="66" cy="74" r="46" fill="#b8c6d8"/>
+      <ellipse cx="96" cy="70" rx="28" ry="36" fill="#9aabc2"/><ellipse cx="96" cy="70" rx="19" ry="26" fill="#f6bfd8"/>
+      <path d="M36 92c-14 10-18 30-6 46 6 8 16 6 14-2-2-6-8-6-8-14 0-6 6-12 12-16" fill="#b8c6d8" stroke="#a2b2c6" stroke-width="2"/>
+      <ellipse cx="56" cy="66" rx="7" ry="9" fill="#1e2a3a"/><circle cx="58" cy="62" r="2.6" fill="#fff"/>
+      <ellipse cx="42" cy="82" rx="7" ry="4" fill="#f59ac2" opacity=".8"/>
+      <path d="M58 96c6 4 12 4 16 0" stroke="#1e2a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M48 34l8-18 8 18z" fill="#f15bb5"/><circle cx="56" cy="14" r="4" fill="#ffd23f"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const R = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+const shuffle = arr => { const x = arr.slice(); for(let i = x.length - 1; i > 0; i--){ const j = R(0, i); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+const ROUND = 10, PASS = 5;
+
+const STAGES = {
+  add: [
+    {name:'சிறு எண்கள்', ex:'1 முதல் 3 வரை', view:'fruit', gen:() => [R(1,3), R(1,3)]},
+    {name:'5 வரை', ex:'உதா: 4 + 3', view:'fruit', gen:() => [R(1,5), R(1,5)]},
+    {name:'பூஜ்ஜியத்துடன்', ex:'உதா: 5 + 0', view:'fruit', gen:() => { const x = R(0,5); return Math.random() < .4 ? (Math.random() < .5 ? [x,0] : [0, x || 1]) : [R(1,5), R(1,5)]; }},
+    {name:'10 வரை', ex:'உதா: 6 + 4', view:'fruit', gen:() => { const x = R(1,9); return [x, R(1, 10 - x)]; }},
+    {name:'10ஐத் தாண்டி', ex:'உதா: 8 + 5', view:'fruit', gen:() => { const x = R(2,9); return [x, R(Math.max(11 - x, 2), 9)]; }},
+    {name:'மனக்கணக்கு', ex:'0–9 + 0–9', view:'plain', gen:() => [R(0,9), R(1,9)]},
+    {name:'2 இலக்கம் + 1', ex:'உதா: 23 + 4', view:'col', gen:() => { const t = R(1,8), u = R(0,8); return [t*10+u, R(1, 9-u)]; }},
+    {name:'கொண்டு செல்', ex:'உதா: 27 + 6', view:'col', carry:1, gen:() => { const t = R(1,8), u = R(2,9); return [t*10+u, R(10-u, 9)]; }},
+    {name:'2 இலக்கம் + 2', ex:'உதா: 32 + 45', view:'col', gen:() => { const t1 = R(1,7), t2 = R(1, 8-t1), u1 = R(0,9), u2 = R(0, 9-u1); return [t1*10+u1, t2*10+u2]; }},
+    {name:'2+2, கொண்டு செல்', ex:'உதா: 38 + 47', view:'col', carry:1, gen:() => { const t1 = R(1,7), t2 = R(1, 8-t1), u1 = R(1,9), u2 = R(10-u1, 9); return [t1*10+u1, t2*10+u2]; }},
+  ],
+  sub: [
+    {name:'5 இலிருந்து', ex:'உதா: 5 − 2', view:'fruit', gen:() => { const x = R(2,5); return [x, R(1, x-1)]; }},
+    {name:'10 இலிருந்து', ex:'உதா: 9 − 4', view:'fruit', gen:() => { const x = R(6,10); return [x, R(1, x-1)]; }},
+    {name:'பூஜ்ஜியமும் சமமும்', ex:'உதா: 7 − 7, 6 − 0', view:'fruit', gen:() => { const x = R(1,10), k = R(0,2); return k === 0 ? [x, 0] : k === 1 ? [x, x] : [x, R(0, x)]; }},
+    {name:'பதின்ம எண்கள்', ex:'உதா: 14 − 6', view:'fruit', gen:() => { const x = R(11,18); return [x, R(x-9, 9)]; }},
+    {name:'மனக்கணக்கு', ex:'உதா: 16 − 8', view:'plain', gen:() => { const x = R(5,18); return [x, R(Math.max(1, x-9), Math.min(9, x))]; }},
+    {name:'2 இலக்கம் − 1', ex:'உதா: 47 − 3', view:'col', gen:() => { const t = R(1,9), u = R(1,9); return [t*10+u, R(1,u)]; }},
+    {name:'கடன் வாங்கு', ex:'உதா: 42 − 7', view:'col', borrow:1, gen:() => { const t = R(2,9), u = R(0,8); return [t*10+u, R(u+1, 9)]; }},
+    {name:'பத்துகளைக் கழி', ex:'உதா: 75 − 30', view:'col', gen:() => { const t = R(2,9), u = R(0,9); return [t*10+u, R(1, t-1)*10]; }},
+    {name:'2 இலக்கம் − 2', ex:'உதா: 58 − 23', view:'col', gen:() => { const t1 = R(2,9), u1 = R(1,9); return [t1*10+u1, R(1, t1-1)*10 + R(0,u1)]; }},
+    {name:'2−2, கடன் வாங்கு', ex:'உதா: 72 − 38', view:'col', borrow:1, gen:() => { const t1 = R(3,9), u1 = R(0,8); return [t1*10+u1, R(1, t1-2)*10 + R(u1+1, 9)]; }},
+  ],
+  words: []
+};
+const S3 = ["அம்மா சோறு சமைக்கிறார்", "அப்பா கடைக்குப் போனார்", "பூனை பால் குடித்தது", "நாய் வேகமாக ஓடியது", "பறவை வானில் பறக்கிறது", "நான் பாடம் படிக்கிறேன்", "தம்பி பந்து விளையாடுகிறான்", "அக்கா பாட்டுப் பாடுகிறாள்", "மீன் நீரில் நீந்துகிறது", "இன்று மழை பெய்கிறது", "சூரியன் கிழக்கே உதிக்கிறது", "பசு புல் மேய்கிறது", "குழந்தை அழகாகச் சிரிக்கிறது", "ஆசிரியர் பாடம் கற்பிக்கிறார்", "நான் பள்ளிக்குச் செல்கிறேன்", "பாட்டி கதை சொன்னார்", "குரங்கு மரத்தில் ஏறியது", "யானை கரும்பு தின்றது", "மாணவர்கள் அமைதியாக இருந்தார்கள்", "தாத்தா செய்தித்தாள் படிக்கிறார்", "கோழி முட்டை இட்டது", "அண்ணா மிதிவண்டி ஓட்டுகிறான்", "பூக்கள் அழகாக மலர்ந்தன", "நாங்கள் பூங்காவுக்குச் சென்றோம்", "முயல் கேரட் தின்கிறது", "தங்கை படம் வரைகிறாள்", "காற்று வேகமாக வீசுகிறது", "நிலா இரவில் ஒளிர்கிறது", "விவசாயி வயலில் உழுகிறார்", "நான் தண்ணீர் குடித்தேன்", "மயில் அழகாக ஆடியது", "அம்மா துணி துவைக்கிறார்", "சேவல் காலையில் கூவியது", "அவன் கடிதம் எழுதினான்", "அவள் பூ பறித்தாள்", "மாடு வண்டி இழுக்கிறது", "தவளை குளத்தில் குதித்தது", "நண்பன் வீட்டுக்கு வந்தான்", "மருத்துவர் நோயாளியைப் பார்த்தார்", "குழந்தைகள் மகிழ்ச்சியாக விளையாடினர்", "கிளி பழம் கொத்தியது", "அப்பா மரம் நட்டார்", "பேருந்து மெதுவாக வந்தது", "நான் கைகளைக் கழுவினேன்", "எறும்புகள் வரிசையாகச் சென்றன", "வானம் நீலமாக இருக்கிறது", "மாணவன் தேர்வு எழுதினான்", "பாம்பு புற்றில் வாழ்கிறது", "அம்மா பால் காய்ச்சினார்", "நாங்கள் சேர்ந்து உண்டோம்"], S4 = ["அம்மா சமையலறையில் சோறு சமைக்கிறார்", "அப்பா காலையில் வேலைக்குச் செல்கிறார்", "பூனை கிண்ணத்தில் பால் குடித்தது", "நான் தினமும் பள்ளிக்குச் செல்கிறேன்", "தம்பி மைதானத்தில் பந்து விளையாடுகிறான்", "பறவைகள் மரத்தில் கூடு கட்டின", "பாட்டி எனக்குக் கதை சொன்னார்", "குரங்கு மரத்திலிருந்து பழம் பறித்தது", "அக்கா அழகான படம் வரைந்தாள்", "மீன்கள் குளத்தில் வேகமாக நீந்துகின்றன", "விவசாயி வயலில் நெல் விதைத்தார்", "ஆசிரியர் கரும்பலகையில் கணக்கு எழுதினார்", "நாங்கள் நேற்று கடற்கரைக்குச் சென்றோம்", "யானை தும்பிக்கையால் தண்ணீர் உறிஞ்சியது", "குழந்தை தொட்டிலில் அமைதியாகத் தூங்குகிறது", "அண்ணா புதிய மிதிவண்டி வாங்கினான்", "மழை பெய்ததால் தரை நனைந்தது", "சூரியன் காலையில் கிழக்கே உதிக்கிறது", "நான் இரவில் பால் குடிப்பேன்", "தாத்தா செடிகளுக்குத் தண்ணீர் ஊற்றினார்", "கோழி தன் குஞ்சுகளைக் காத்தது", "மயில் தோகை விரித்து ஆடியது", "தங்கை தன் பொம்மையுடன் விளையாடுகிறாள்", "மாணவர்கள் நூலகத்தில் புத்தகம் படித்தனர்", "நாய் இரவில் வீட்டைக் காக்கிறது", "அம்மா சந்தையில் காய்கறி வாங்கினார்", "பசு தொழுவத்தில் புல் தின்கிறது", "நான் காலையில் பல் துலக்குவேன்", "எறும்புகள் மழைக்காலத்துக்கு உணவு சேமிக்கின்றன", "மழைக்குப் பின் வானவில் தோன்றியது", "அப்பா எனக்குப் புத்தகம் கொடுத்தார்", "முயல் புல்வெளியில் துள்ளி ஓடியது", "குழந்தைகள் பூங்காவில் ஊஞ்சல் ஆடினர்", "மருத்துவர் நோயாளிக்கு மருந்து கொடுத்தார்", "நாங்கள் இரவில் நட்சத்திரங்களைப் பார்த்தோம்", "சேவல் அதிகாலையில் உரக்கக் கூவியது", "அவள் கிணற்றில் தண்ணீர் எடுத்தாள்", "காற்றில் பட்டம் உயரப் பறந்தது", "ஆமை மெதுவாகக் கரைக்கு வந்தது", "அம்மா எனக்குச் சட்டை தைத்தார்", "கிளி கூண்டில் இனிமையாகப் பேசியது", "நான் என் நண்பனுக்கு உதவினேன்", "பேருந்து நிறுத்தத்தில் மக்கள் காத்திருந்தனர்", "தவளை மழைக்காலத்தில் சத்தமாகக் கத்தும்", "மாணவன் வீட்டுப்பாடத்தை நேர்த்தியாக எழுதினான்", "தாத்தா கைத்தடியுடன் மெதுவாக நடந்தார்", "பூக்களில் வண்ணத்துப்பூச்சிகள் தேன் குடிக்கின்றன", "நாங்கள் பள்ளியில் மரங்கள் நட்டோம்", "இரவில் நிலா பிரகாசமாக ஒளிர்ந்தது", "அக்கா அழகாக வீணை வாசிக்கிறாள்"], S5 = ["அம்மா காலையில் எங்களுக்குத் தோசை சுட்டார்", "அப்பா ஞாயிற்றுக்கிழமை தோட்டத்தில் வேலை செய்தார்", "நான் தினமும் காலையில் பள்ளிக்குச் செல்கிறேன்", "தம்பி தன் நண்பர்களுடன் பந்து விளையாடினான்", "பாட்டி இரவில் எங்களுக்குக் கதை சொன்னார்", "பறவைகள் உயரமான மரத்தில் கூடு கட்டின", "குரங்கு மரத்தில் ஏறி பழம் பறித்தது", "நாங்கள் விடுமுறையில் தாத்தா வீட்டுக்குச் சென்றோம்", "ஆசிரியர் வகுப்பில் எங்களுக்குப் பாடம் கற்பித்தார்", "விவசாயி காலையில் வயலில் நெல் நட்டார்", "யானை ஆற்றில் இறங்கி நீர் குடித்தது", "குழந்தைகள் பூங்காவில் மகிழ்ச்சியாக ஊஞ்சல் ஆடினர்", "அக்கா பிறந்தநாளுக்கு அழகான கேக் செய்தாள்", "மழை பெய்ததால் நாங்கள் வீட்டில் இருந்தோம்", "பூனை மெதுவாக வந்து பால் குடித்தது", "அண்ணா தினமும் காலையில் உடற்பயிற்சி செய்வான்", "மீனவர்கள் படகில் கடலுக்கு மீன்பிடிக்கச் சென்றனர்", "நான் என் அம்மாவுக்கு வேலையில் உதவுவேன்", "மாணவர்கள் வரிசையாக நின்று பிரார்த்தனை செய்தனர்", "தங்கை வண்ணப் பென்சில்களால் படம் வரைந்தாள்", "நாய் வாலை ஆட்டி எஜமானனை வரவேற்றது", "சூரியன் மாலையில் மேற்குத் திசையில் மறைகிறது", "அப்பா சந்தையிலிருந்து நிறையப் பழங்கள் வாங்கினார்", "கோழி தன் குஞ்சுகளுடன் தானியம் கொத்தியது", "நாங்கள் கடற்கரையில் மணல் வீடு கட்டினோம்", "மயில் மழை வந்ததும் தோகை விரித்தது", "தாத்தா காலையில் தேநீருடன் செய்தித்தாள் படித்தார்", "அம்மா சமையலறையில் சுவையான உணவு சமைத்தார்", "நான் நூலகத்தில் கதைப் புத்தகம் எடுத்தேன்", "பசு தன் கன்றுக்குட்டிக்குப் பால் கொடுத்தது", "எறும்புகள் வரிசையாகச் சென்று உணவு சேகரித்தன", "மருத்துவர் நோயாளியைக் கவனமாகப் பரிசோதனை செய்தார்", "பேருந்து சரியான நேரத்தில் நிறுத்தத்துக்கு வந்தது", "நாங்கள் பள்ளியில் சுதந்திர தினம் கொண்டாடினோம்", "பச்சைத் தவளை கரையிலிருந்து குளத்துக்குள் குதித்தது", "அக்கா தினமும் மாலையில் வீணை வாசிக்கிறாள்", "குழந்தை அம்மாவைப் பார்த்து அழகாகச் சிரித்தது", "காற்று வேகமாக வீசியதால் மரம் விழுந்தது", "நான் இரவில் சீக்கிரம் படுக்கைக்குச் செல்வேன்", "முயலும் ஆமையும் ஓட்டப் பந்தயம் வைத்தன", "அப்பா எனக்குப் புதிய மிதிவண்டி வாங்கினார்", "பாட்டி தோட்டத்தில் பூச்செடிகளுக்குத் தண்ணீர் ஊற்றினார்", "விமானம் மேகங்களுக்கு மேலே உயரப் பறந்தது", "மாணவன் தேர்வில் நல்ல புள்ளிகள் பெற்றான்", "நாங்கள் குடும்பத்துடன் இரவு உணவு உண்டோம்", "கிளி கூண்டிலிருந்து வெளியே பறந்து சென்றது", "தம்பி தன் பொம்மைகளை அழகாக அடுக்கினான்", "அம்மா என் பிறந்தநாளுக்குப் பாயசம் செய்தார்", "மழைக்காலத்தில் குளங்கள் எல்லாம் நீரால் நிறைந்தன", "நான் காலையில் எழுந்து பல் துலக்கினேன்", "ஆசிரியர் சிறந்த மாணவனுக்குப் பரிசு வழங்கினார்", "அழகான வண்ணத்துப்பூச்சி பூவிலிருந்து பூவுக்குப் பறந்தது", "குரங்குகள் மரக்கிளைகளில் தாவித் தாவி விளையாடின", "அண்ணா கணினியில் தன் பாடங்களைப் படிக்கிறான்", "நாங்கள் மிருகக்காட்சிசாலையில் பல விலங்குகளைப் பார்த்தோம்", "சேவல் அதிகாலையில் கூவி எல்லோரையும் எழுப்பியது", "அப்பா காரைக் கழுவிச் சுத்தம் செய்தார்", "தங்கை தன் தோழியுடன் பாடல் பாடினாள்", "விவசாயி இரண்டு மாடுகளுடன் வயலை உழுதார்", "நான் தினமும் அறையைச் சுத்தம் செய்வேன்", "மீன்கள் தொட்டியில் அங்கும் இங்கும் நீந்தின", "பாட்டி ஊஞ்சலில் அமர்ந்து பாட்டுப் பாடினார்", "மாணவர்கள் இடைவேளையில் மைதானத்தில் உற்சாகமாக விளையாடினர்", "நிலா இரவு வானத்தில் பிரகாசமாக ஒளிர்ந்தது", "அம்மா என் தலைமுடியை அழகாகப் பின்னினார்", "பாகன் யானையை ஆற்றில் நன்றாகக் குளிப்பாட்டினார்", "நான் நண்பனுக்கு வாழ்த்து அட்டை அனுப்பினேன்", "பூனைக்குட்டி சிவப்புப் பந்தை உருட்டி விளையாடியது", "தாத்தா எங்களுக்கு மாம்பழங்களைப் பகிர்ந்து கொடுத்தார்", "அக்கா போட்டியில் முதல் பரிசு வென்றாள்", "குயில் மரத்தில் அமர்ந்து இனிமையாகக் கூவியது", "நாங்கள் சுற்றுலாவுக்குப் பேருந்தில் கண்டிக்குச் சென்றோம்", "அப்பா மின்விளக்கை அணைத்துவிட்டுத் தூங்கச் சென்றார்", "குழந்தைகள் மழையில் காகிதக் கப்பல் விட்டனர்", "ஆமை மெதுவாக நடந்து கரையை அடைந்தது", "நான் உண்பதற்கு முன் கைகளைக் கழுவுவேன்", "அம்மா கடையில் புதிய சேலை வாங்கினார்", "சிங்கம் காட்டில் உரத்த குரலில் கர்ஜித்தது", "தம்பி புத்தகப் பையுடன் பள்ளிக்குச் சென்றான்", "ஆசிரியை மாணவர்களுக்கு ஒரு பாட்டுக் கற்பித்தார்", "ஒட்டகம் பாலைவனத்தில் நீண்ட தூரம் நடக்கும்", "நாங்கள் பொங்கலுக்குப் புதிய உடை அணிந்தோம்", "தாகமுள்ள காகம் பானையில் கற்களைப் போட்டது", "அம்மா தோட்டத்திலிருந்து பூக்களைப் பறித்து வந்தார்", "மாணவர்கள் ஆசிரியருக்கு வணக்கம் சொல்லி வரவேற்றனர்", "அப்பா மாலையில் வேலையிலிருந்து வீடு திரும்பினார்", "நான் இந்த விடுமுறையில் நீச்சல் கற்றுக்கொண்டேன்", "சிட்டுக்குருவிகள் காலையில் கூட்டமாகக் கீச்சிட்டுப் பறந்தன", "பாட்டி அடுப்பில் சுவையான இட்லி அவித்தார்", "பெரிய அலைகள் கரையை நோக்கி வந்தன", "தங்கை குடை பிடித்து மழையில் நடந்தாள்", "அண்ணா நூலகத்திலிருந்து இரண்டு புத்தகங்கள் எடுத்தான்", "நாய்க்குட்டி அம்மாவின் பின்னால் ஓடி வந்தது", "விவசாயி அறுவடை செய்த நெல்லை விற்றார்", "நாங்கள் மரத்தின் நிழலில் அமர்ந்து ஓய்வெடுத்தோம்", "அம்மா தாலாட்டுப் பாடி குழந்தையைத் தூங்கவைத்தார்", "வானில் கருமேகங்கள் கூடியதால் மழை பெய்தது", "தாத்தா எனக்குச் சைக்கிள் ஓட்டக் கற்றுக்கொடுத்தார்", "நான் பெரியவர்களை எப்போதும் மதித்து நடப்பேன்", "நாங்கள் எப்போதும் சுற்றுச்சூழலைச் சுத்தமாக வைத்திருப்போம்"];
+[[S3, 3], [S4, 4], [S5, 5]].forEach(([list, n]) => {
+  for(let k = 0; k < list.length; k += 10) STAGES.words.push({group:n, name:`${n} சொற்கள் · பகுதி ${k/10 + 1}`, ex:`வசனங்கள் ${k + 1}–${k + 10}`, items:list.slice(k, k + 10)});
+});
+const MODE_NAME = {add:'கூட்டல்', sub:'கழித்தல்', words:'சொல் இணைப்பு'};
+const SIGN = {add:'+', sub:'−'};
+const PRAISE = ['சபாஷ்! 🎉','அருமை!','சரியான பதில்!','நன்றாகச் செய்தாய்!','கெட்டிக்காரன்!','சூப்பர்!'];
+
+// ---------- save system ----------
+// One progress object, saved after every answered question and at the end of every stage.
+// Kept in this browser (localStorage); when opened in Claude it is also kept with the viewer's account.
+const KEY = 'kanakku_save_v2';
+const blank = () => ({best:{}, all:false, sound:true, resume:null, last:null, ts:0});
+let P = blank();
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) return Object.assign(blank(), JSON.parse(raw));
+    const p = blank();   // carry over scores from the earlier version
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i), m = k && k.match(/^kanakku_best_(\w+)_(\d+)$/);
+      if(m) p.best[m[1] + '_' + m[2]] = JSON.parse(localStorage.getItem(k));
+    }
+    if(localStorage.getItem('kanakku_all') === 'true') p.all = true;
+    return p;
+  }catch(e){ return blank(); }
+}
+let remote = null, remoteTimer = null;
+function save(){
+  P.ts = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){}
+  if(remote){ clearTimeout(remoteTimer); remoteTimer = setTimeout(() => { remote.set(JSON.parse(JSON.stringify(P))).catch(() => {}); }, 400); }
+}
+function merge(a, b){
+  const out = Object.assign(blank(), a);
+  for(const [k, v] of Object.entries(b.best || {})) out.best[k] = Math.max(out.best[k] ?? -1, v);
+  out.all = !!(a.all || b.all);
+  if((b.ts || 0) > (a.ts || 0)){ out.resume = b.resume; out.last = b.last; out.sound = b.sound; out.ts = b.ts; }
+  return out;
+}
+async function connectAccount(){
+  try{
+    if(!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if(!db || !user) return;
+    const id = await user.id(); if(!id) return;
+    const ref = db.collection('data/users/' + id).doc('progress');
+    let got = null;
+    try{ const snap = await ref.get(); got = snap && (typeof snap.data === 'function' ? snap.data() : snap); }catch(e){}
+    remote = { set: v => ref.set(v) };
+    if(got && typeof got === 'object' && got.best){ P = merge(P, got); try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} if(screen === 'home') renderHome(); else if(screen === 'map') renderMap(); }
+    save();
+  }catch(e){}
+}
+
+let mode = 'add', si = 0, qi = 0, firstTry = 0, tries = 0, a = 0, b = 0, results = [], busy = false, seen = new Set(), screen = 'home';
+let order = [], words = [], placed = 0;
+const best = (m, i) => P.best[m + '_' + i] ?? null;
+const starsOf = s => s === null ? 0 : s >= 9 ? 3 : s >= 7 ? 2 : s >= PASS ? 1 : 0;
+const unlocked = (m, i) => i === 0 || P.all || (best(m, i-1) ?? 0) >= PASS;
+const ansOf = () => mode === 'add' ? a + b : a - b;
+
+function saveResume(){
+  P.resume = {mode, si, qi, firstTry, results: results.slice(), order: mode === 'words' ? order : null};
+  save();
+}
+
+// ---------- sound ----------
+let ctx = null;
+function ac(){ if(!ctx){ try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(ctx && ctx.state === 'suspended') ctx.resume(); return ctx; }
+function tone(freq, start, dur, type='sine', vol=.18){
+  const c = ac(); if(!c || !P.sound) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, c.currentTime + start);
+  g.gain.linearRampToValueAtTime(vol, c.currentTime + start + .02);
+  g.gain.exponentialRampToValueAtTime(.001, c.currentTime + start + dur);
+  o.connect(g).connect(c.destination); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + .05);
+}
+const sGood = () => [523,659,784,1047].forEach((f,i) => tone(f, i*.09, .25, 'triangle'));
+const sBad  = () => { tone(220, 0, .22, 'square', .07); tone(180, .15, .3, 'square', .07); };
+const sTap  = () => tone(880, 0, .06, 'sine', .08);
+const sWin  = () => [523,659,784,659,784,1047].forEach((f,i) => tone(f, i*.13, .3, 'triangle'));
+const drawSound = () => { $('mute').style.display = P.sound ? 'none' : ''; };
+function speak(text){
+  if(!P.sound || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = speechSynthesis.getVoices().find(x => /^ta/i.test(x.lang));
+    if(v){ u.voice = v; u.lang = v.lang; } else u.lang = 'ta-IN';
+    u.rate = .85; speechSynthesis.speak(u);
+  }catch(e){}
+}
+let toastT = null;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800); }
+
+// ---------- screens ----------
+function show(id){
+  screen = id;
+  for(const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
+  document.body.dataset.mode = id === 'home' ? '' : mode;
+  $('backBtn').style.visibility = id === 'home' ? 'hidden' : 'visible';
+  $('title').textContent = id === 'home' ? 'கணக்கும் தமிழும்' : MODE_NAME[mode];
+  window.scrollTo(0, 0);
+  if(id === 'map') requestAnimationFrame(drawPath);
+}
+
+function renderHome(){
+  for(const [m, mid, sid] of [['add','mAdd','sAdd'], ['sub','mSub','sSub'], ['words','mWords','sWords']]){
+    const N = STAGES[m].length;
+    const done = STAGES[m].filter((_, i) => (best(m, i) ?? 0) >= PASS).length;
+    const stars = STAGES[m].reduce((t, _, i) => t + starsOf(best(m, i)), 0);
+    $(mid).style.width = (stars / (N * 3) * 100) + '%';
+    $(sid).textContent = `★ ${stars}/${N * 3} · ${done}/${N} நிலைகள் முடிந்தன`;
+  }
+  const r = P.resume, l = P.last, btn = $('contBtn');
+  if(r && STAGES[r.mode] && STAGES[r.mode][r.si]){
+    btn.classList.add('on');
+    $('contTxt').textContent = `${MODE_NAME[r.mode]} · நிலை ${r.si + 1} · கேள்வி ${r.qi + 1}/10 இலிருந்து`;
+  }else if(l && STAGES[l.mode] && STAGES[l.mode][l.si]){
+    btn.classList.add('on');
+    $('contTxt').textContent = `${MODE_NAME[l.mode]} · நிலை ${l.si + 1} தொடங்கு`;
+  }else btn.classList.remove('on');
+}
+
+const starRow = n => [0,1,2].map(i => `<svg viewBox="0 0 50 48"><use href="#${i < n ? 'star' : 'starOff'}"/></svg>`).join('');
+const ZIG = [6, 30, 52, 30];
+function renderMap(){
+  const GN = {3:'50 வசனங்கள்', 4:'50 வசனங்கள்', 5:'100 வசனங்கள்'};
+  const list = STAGES[mode];
+  const cur = list.findIndex((_, i) => unlocked(mode, i) && (best(mode, i) ?? 0) < PASS);
+  $('stages').innerHTML = list.map((s, i) => {
+    const open = unlocked(mode, i), sc = best(mode, i), done = (sc ?? 0) >= PASS;
+    const head = s.group && (i === 0 || list[i-1].group !== s.group) ? `<h3 class="grp">${s.group} சொற்களில் வசனம் <small>· ${GN[s.group]}</small></h3>` : '';
+    const x = ZIG[i % 4], right = x > 40;
+    return head + `<button class="node${open ? '' : ' lock'}${i === cur ? ' cur' : ''}${done ? ' done' : ''}${right ? ' right' : ''}" style="margin-inline-start:${right ? 'auto' : x + '%'};margin-inline-end:${right ? (60 - x) + '%' : '0'}" data-i="${i}" data-g="${s.group || 0}" aria-label="நிலை ${i+1}${open ? '' : ' பூட்டப்பட்டது'}"><span class="ball">${i+1}</span><span class="lab"><b>${s.name}</b><span class="ex">${s.ex}</span><span class="ss">${starRow(starsOf(sc))}</span></span></button>`;
+  }).join('');
+  $('unlockAll').style.display = P.all ? 'none' : '';
+  requestAnimationFrame(drawPath);
+}
+function drawPath(){
+  const svg = $('pathSvg'), wrap = $('mapwrap');
+  if(!wrap.offsetParent) return;
+  const box = wrap.getBoundingClientRect();
+  const balls = [...wrap.querySelectorAll('.node')].map(n => { const r = n.querySelector('.ball').getBoundingClientRect(); return {x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, g: n.dataset.g}; });
+  let d = '';
+  for(let i = 1; i < balls.length; i++){
+    const p = balls[i-1], q = balls[i];
+    if(p.g !== q.g) continue;
+    const my = (p.y + q.y) / 2;
+    d += `M${p.x},${p.y} C${p.x},${my} ${q.x},${my} ${q.x},${q.y} `;
+  }
+  svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 18"/>`;
+}
+const mapRO = new ResizeObserver(() => { if(screen === 'map') drawPath(); });
+mapRO.observe($('mapwrap'));
+
+function start(i, resume){
+  si = i; seen = new Set();
+  if(resume){ qi = resume.qi; firstTry = resume.firstTry; results = resume.results.slice(); order = resume.order || []; }
+  else{ qi = 0; firstTry = 0; results = []; order = mode === 'words' ? shuffle(STAGES.words[i].items) : []; }
+  if(mode === 'words' && order.length !== ROUND) order = shuffle(STAGES.words[i].items);
+  saveResume();
+  show('play'); next();
+}
+
+function pickPair(){
+  const st = STAGES[mode][si];
+  let p, k = 0;
+  do{ p = st.gen(); k++; }while(seen.has(p.join()) && k < 30);
+  seen.add(p.join()); return p;
+}
+
+function choices(ans){
+  const st = STAGES[mode][si], set = new Set([ans]);
+  const wrongWay = mode === 'sub' ? Math.abs(Math.floor(a/10) - Math.floor(b/10)) * 10 + Math.abs(a%10 - b%10) : ans - 10;
+  let near = st.view === 'col' ? [ans + 10, ans - 10, wrongWay, ans + 1, ans - 1, ans + 2, ans - 2, ans + 11, ans - 9] : [ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans - 3];
+  near = shuffle(near.filter(n => n >= 0 && n !== ans));
+  if(st.view === 'col' && (st.carry || st.borrow) && wrongWay >= 0 && wrongWay !== ans) set.add(wrongWay);
+  for(const n of near){ if(set.size >= 4) break; set.add(n); }
+  while(set.size < 4) set.add(R(0, ans + 10));
+  return shuffle([...set]);
+}
+
+const fruit = (n, sym, st = 0) => Array.from({length:n}, (_, i) => `<svg viewBox="0 0 40 44" style="animation-delay:${(st + i) * 50}ms"><use href="#${sym}"/></svg>`).join('');
+const digit = (n, place) => place === 't' ? (n >= 10 ? Math.floor(n / 10) % 10 : '') : n % 10;
+
+function drawBoard(solved){
+  const st = STAGES[mode][si], ans = ansOf(), sg = SIGN[mode];
+  const q = solved ? `<span class="q done">${ans}</span>` : `<span class="q">?</span>`;
+  const eq = `<div class="nums"><span>${a}</span><span class="o">${sg}</span><span>${b}</span><span class="o">=</span>${q}</div>`;
+  let html = '';
+  if(st.view === 'fruit'){
+    if(mode === 'add'){
+      const tray = (n, sym) => n === 0 ? '<span class="hint">ஒன்றும் இல்லை</span>' : fruit(n, sym);
+      html = `<div class="tray">${tray(a,'mango')}</div><div class="op">+</div><div class="tray">${tray(b,'mango2')}</div>${eq}<p class="hint">மாம்பழங்களை எண்ணிப் பார்!</p>`;
+    }else{
+      html = `<div class="tray wide">${a === 0 ? '<span class="hint">ஒன்றும் இல்லை</span>' : fruit(a - b, 'mango') + fruit(b, 'eaten', a - b)}</div>${eq}<p class="hint">${a} மாம்பழங்களில் யானை ${b} சாப்பிட்டது. மீதி எத்தனை?</p>`;
+    }
+  }else if(st.view === 'plain'){
+    html = `${eq}<p class="hint">மனதில் ${mode === 'add' ? 'கூட்டிப்' : 'கழித்துப்'} பார்!</p>`;
+  }else{
+    const carry = mode === 'add' && (a % 10 + b % 10) >= 10;
+    const borrow = mode === 'sub' && (a % 10) < (b % 10);
+    const rCell = p => `<span class="r ${p}${solved ? ' done' : ''}">${!solved ? '?' : (p === 't' ? digit(ans, 't') : ans % 10)}</span>`;
+    const hund = solved && ans >= 100 ? Math.floor(ans / 100) : '';
+    const help = st.carry ? 'ஒன்றுகளைக் கூட்டி 10 அல்லது அதற்கு மேல் வந்தால், 1 பத்தை அடுத்த நிரலுக்குக் கொண்டு செல்!' :
+                 st.borrow ? 'மேலே உள்ள ஒன்று சிறியதா? பத்து நிரலிலிருந்து 1 பத்தைக் கடன் வாங்கு!' :
+                 'முதலில் ஒன்றுகளை, பிறகு பத்துகளை ' + (mode === 'add' ? 'கூட்டு!' : 'கழி!');
+    html = `<div class="col">
+      <span></span><span class="h t">பத்து</span><span class="h u">ஒன்று</span>
+      <span></span><span class="carry t">${solved && carry ? '1' : ''}</span><span class="carry u">${solved && borrow ? '+10' : ''}</span>
+      <span></span><span class="t">${digit(a,'t')}</span><span class="u">${a % 10}</span>
+      <span class="o">${sg}</span><span class="t">${digit(b,'t')}</span><span class="u">${b % 10}</span>
+      <span class="rule"></span>
+      <span class="r">${hund}</span>${rCell('t')}${rCell('u')}
+    </div><p class="hint">${help}</p>`;
+  }
+  $('board').innerHTML = html;
+  $('board').dataset.q = a + ',' + b;
+}
+
+const dotsHtml = () => Array.from({length:ROUND}, (_, i) => `<i class="${results[i] === 1 ? 'ok' : results[i] === 0 ? 'try' : i === qi ? 'now' : ''}"></i>`).join('');
+
+function next(){
+  busy = false; tries = 0;
+  $('stg').textContent = `நிலை ${si + 1}`;
+  $('cheer').textContent = ''; $('cheer').className = 'cheer';
+  $('dots').innerHTML = dotsHtml();
+  if(mode === 'words') return nextWords();
+  [a, b] = pickPair();
+  drawBoard(false);
+  $('answers').innerHTML = choices(ansOf()).map((n, i) => `<button class="ans c${i}" data-n="${n}">${n}</button>`).join('');
+}
+
+function nextWords(){
+  words = order[qi].split(' '); placed = 0;
+  let perm = shuffle(words.map((_, i) => i)), k = 0;
+  while(perm.every((v, i) => words[v] === words[i]) && k++ < 20) perm = shuffle(perm);
+  $('board').innerHTML = `<p class="hint wa">சொற்களைச் சரியான வரிசையில் தொட்டு வசனம் அமை!</p>
+    <div class="slots wa">${words.map((_, i) => `<span class="slot${i === 0 ? ' next' : ''}" id="sl${i}">${i + 1}</span>`).join('')}</div>
+    <p class="sent" id="sent">${words.length} சொற்கள்</p>`;
+  $('board').dataset.q = order[qi];
+  $('answers').innerHTML = `<div class="tiles">${perm.map((wi, j) => `<button class="tile c${j % 4}" data-w="${words[wi]}">${words[wi]}</button>`).join('')}</div>`;
+}
+
+function bump(el, cls){ el.classList.remove('jump','shake'); void el.getBoundingClientRect(); el.classList.add(cls); }
+
+function solved(spoken){
+  busy = true;
+  sGood(); bump($('mini'), 'jump');
+  const ok = tries === 0; if(ok) firstTry++;
+  results[qi] = ok ? 1 : 0;
+  $('cheer').textContent = PRAISE[R(0, PRAISE.length - 1)];
+  $('dots').innerHTML = dotsHtml();
+  speak(spoken);
+  qi++;
+  if(qi < ROUND) saveResume();
+  setTimeout(() => { qi >= ROUND ? finish() : next(); }, mode === 'words' ? 2200 : 1600);
+}
+
+function answer(btn){
+  if(busy) return;
+  if(+btn.dataset.n === ansOf()){
+    btn.classList.add('good'); drawBoard(true);
+    solved(`${a} ${mode === 'add' ? 'கூட்டல்' : 'கழித்தல்'} ${b}, ${ansOf()}`);
+  }else{
+    tries++;
+    btn.classList.add('bad'); sBad(); bump($('mini'), 'shake');
+    $('cheer').textContent = 'பரவாயில்லை, மீண்டும் முயற்சி செய்!'; $('cheer').className = 'cheer no';
+  }
+}
+
+function wordTap(tile){
+  if(busy || tile.classList.contains('used')) return;
+  if(tile.dataset.w === words[placed]){
+    tile.classList.add('used');
+    for(const t of document.querySelectorAll('.tile.hintme')) t.classList.remove('hintme');
+    const sl = $('sl' + placed); sl.textContent = words[placed]; sl.className = 'slot fill';
+    tone(660 + placed * 80, 0, .12, 'triangle', .14);
+    placed++;
+    if(placed < words.length){ $('sl' + placed).classList.add('next'); $('cheer').textContent = ''; $('cheer').className = 'cheer'; return; }
+    $('sl' + (placed - 1)).textContent = words[placed - 1] + '.';
+    $('sent').textContent = order[qi] + '.';
+    solved(order[qi]);
+  }else{
+    tries++;
+    bump(tile, 'shake'); sBad(); bump($('mini'), 'shake');
+    $('cheer').textContent = placed === 0 ? 'வசனம் எந்தச் சொல்லில் தொடங்கும்? மீண்டும் பார்!' : 'இந்த இடத்துக்கு வேறு சொல் வேண்டும்!';
+    $('cheer').className = 'cheer no';
+    if(tries >= 2){ const t = [...document.querySelectorAll('.tile:not(.used)')].find(x => x.dataset.w === words[placed]); if(t) t.classList.add('hintme'); }
+  }
+}
+
+function finish(){
+  const n = starsOf(firstTry);
+  $('endTitle').textContent = ['நல்ல முயற்சி!','நன்று!','மிக நன்று!','அருமை! சாம்பியன்!'][n];
+  $('stars').innerHTML = [0,1,2].map(i => `<svg viewBox="0 0 50 48" style="animation-delay:${i*200}ms"><use href="#${i < n ? 'star' : 'starOff'}"/></svg>`).join('');
+  $('endScore').textContent = firstTry;
+  const prev = best(mode, si);
+  let msg = '';
+  if(prev === null || firstTry > prev){ P.best[mode + '_' + si] = firstTry; msg = prev === null ? '' : 'புதிய சாதனை! 🏆'; }
+  else msg = `உன் சிறந்த மதிப்பெண்: ${prev}/10`;
+  const hasNext = si + 1 < STAGES[mode].length && unlocked(mode, si + 1);
+  if(!hasNext && si + 1 < STAGES[mode].length) msg += (msg ? ' · ' : '') + `அடுத்த நிலை திறக்க ${PASS} சரி தேவை.`;
+  $('endBest').textContent = msg;
+  P.resume = null;
+  P.last = hasNext ? {mode, si: si + 1} : {mode, si};
+  save();
+  $('nextBtn').style.display = hasNext ? '' : 'none';
+  $('nextBtn').textContent = hasNext ? `நிலை ${si + 2} ➜` : '';
+  show('end'); sWin();
+  toast('✓ சேமிக்கப்பட்டது');
+  if(n >= 2) confetti();
+}
+
+function confetti(){
+  const box = $('confetti'), cols = ['#ffd23f','#ff6b6b','#12b886','#4dabf7','#9b5de5','#f15bb5'];
+  box.innerHTML = Array.from({length:60}, () => `<i style="left:${Math.random()*100}%;background:${cols[R(0,5)]};animation-delay:${Math.random()*.8}s;animation-duration:${1.8+Math.random()*1.4}s"></i>`).join('');
+  setTimeout(() => box.innerHTML = '', 3600);
+}
+
+// ---------- events ----------
+document.querySelector('.modes').addEventListener('click', e => { const m = e.target.closest('.mode'); if(!m) return; ac(); sTap(); mode = m.dataset.mode; show('map'); renderMap(); });
+$('contBtn').addEventListener('click', () => {
+  ac(); sTap();
+  const r = P.resume, l = P.last;
+  if(r && STAGES[r.mode] && STAGES[r.mode][r.si]){ mode = r.mode; start(r.si, r); toast('விட்ட இடத்திலிருந்து தொடர்கிறோம்!'); }
+  else if(l && STAGES[l.mode] && STAGES[l.mode][l.si]){ mode = l.mode; start(l.si); }
+});
+$('stages').addEventListener('click', e => {
+  const s = e.target.closest('.node'); if(!s) return; ac();
+  const i = +s.dataset.i;
+  if(!unlocked(mode, i)){ sBad(); bump(s, 'shake'); toast('முந்திய நிலையை முதலில் முடி!'); return; }
+  sTap(); start(i);
+});
+$('unlockAll').addEventListener('click', () => {
+  const el = $('unlockAll');
+  if(el.dataset.sure){ P.all = true; save(); renderMap(); return; }
+  el.dataset.sure = '1'; el.textContent = 'உறுதியா? மீண்டும் அழுத்தவும்';
+});
+$('resetBtn').addEventListener('click', () => {
+  const el = $('resetBtn');
+  if(el.dataset.sure){ const s = P.sound; P = blank(); P.sound = s; save(); delete el.dataset.sure; el.textContent = 'பெற்றோருக்கு: முன்னேற்றம் அனைத்தையும் அழி'; renderHome(); toast('முன்னேற்றம் அழிக்கப்பட்டது'); return; }
+  el.dataset.sure = '1'; el.textContent = 'உறுதியா? எல்லா நட்சத்திரங்களும் அழியும். மீண்டும் அழுத்தவும்';
+});
+$('answers').addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if(t){ ac(); wordTap(t); return; }
+  const b = e.target.closest('.ans'); if(b) answer(b);
+});
+$('again').addEventListener('click', () => { sTap(); start(si); });
+$('nextBtn').addEventListener('click', () => { sTap(); start(si + 1); });
+$('toMap').addEventListener('click', () => { sTap(); show('map'); renderMap(); });
+$('backBtn').addEventListener('click', () => {
+  sTap();
+  if(screen === 'map'){ renderHome(); show('home'); }
+  else{
+    if(screen === 'play') toast('✓ சேமிக்கப்பட்டது — பிறகு தொடரலாம்');
+    show('map'); renderMap();
+  }
+});
+$('soundBtn').addEventListener('click', () => { P.sound = !P.sound; save(); drawSound(); ac(); sTap(); });
+$('speakBtn').addEventListener('click', () => {
+  ac();
+  if(screen === 'play') speak(mode === 'words' ? order[qi] : `${a} ${mode === 'add' ? 'கூட்டல்' : 'கழித்தல்'} ${b} எவ்வளவு?`);
+  else speak('கணக்கும் தமிழும் கற்போம்');
+});
+if('speechSynthesis' in window){ try{ speechSynthesis.getVoices(); }catch(e){} }
+
+P = loadLocal();
+drawSound(); renderHome();
+connectAccount();
+}
+</script>
+</body>
+</html>
